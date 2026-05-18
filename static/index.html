@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>本地运维仪表盘</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --ok: #3fb950;
+      --bad: #f85149;
+      --skip: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.25rem; }
+    .grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      border: 1px solid #263041;
+    }
+    .card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(63, 185, 80, 0.2); color: var(--ok); }
+    .badge.bad { background: rgba(248, 81, 73, 0.2); color: var(--bad); }
+    .badge.skip { background: rgba(210, 153, 34, 0.2); color: var(--skip); }
+    .summary { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; line-height: 1.4; }
+    pre {
+      margin: 0.75rem 0 0;
+      padding: 0.6rem 0.65rem;
+      background: #0d1117;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      overflow: auto;
+      max-height: 220px;
+      color: #9fb3c8;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      border: 1px solid #3d4f66;
+      background: #212a3a;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { background: #2c3a50; }
+  </style>
+</head>
+<body>
+  <h1>本地运维仪表盘</h1>
+  <p class="meta" id="meta">加载中…</p>
+  <div class="grid" id="grid"></div>
+  <button type="button" id="refresh">刷新</button>
+
+  <script>
+    function badge(s) {
+      const span = document.createElement("span");
+      span.className = "badge " + (s.ok === false ? "bad" : s.skipped ? "skip" : "ok");
+      span.textContent = s.skipped ? "跳过" : s.ok === false ? "异常" : "正常";
+      return span;
+    }
+
+    function render(data) {
+      document.getElementById("meta").textContent =
+        "更新时间（UTC）：" + (data.at || "-");
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      for (const s of data.services || []) {
+        const card = document.createElement("article");
+        card.className = "card";
+        const h2 = document.createElement("h2");
+        h2.textContent = s.label || s.id;
+        h2.appendChild(document.createTextNode(" "));
+        h2.appendChild(badge(s));
+        card.appendChild(h2);
+        const sum = document.createElement("p");
+        sum.className = "summary";
+        sum.textContent = s.summary || s.error || "";
+        card.appendChild(sum);
+        if (s.detail && Object.keys(s.detail).length) {
+          const pre = document.createElement("pre");
+          pre.textContent = JSON.stringify(s.detail, null, 2);
+          card.appendChild(pre);
+        }
+        grid.appendChild(card);
+      }
+    }
+
+    async function load() {
+      document.getElementById("meta").textContent = "加载中…";
+      const res = await fetch("/api/status", { cache: "no-store" });
+      const data = await res.json();
+      render(data);
+    }
+
+    document.getElementById("refresh").addEventListener("click", load);
+    load().catch((e) => {
+      document.getElementById("meta").textContent = "加载失败：" + e;
+    });
+  </script>
+</body>
+</html>

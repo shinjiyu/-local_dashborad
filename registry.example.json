@@ -1,0 +1,26 @@
+{
+  "services": [
+    {
+      "id": "gitlab-health",
+      "label": "GitLab /-/health",
+      "type": "http_probe",
+      "config": {
+        "url": "https://gitlab.fingergame.com/-/health",
+        "method": "GET",
+        "timeoutMs": 8000,
+        "expectStatus": [200, 302]
+      }
+    },
+    {
+      "id": "candy-pipelines",
+      "label": "Candy 最近流水线",
+      "type": "gitlab_pipelines",
+      "config": {
+        "baseUrl": "https://gitlab.fingergame.com",
+        "projectRef": "h5_game_sh_tpe/candy-storm/proj-l-client",
+        "tokenEnv": "GITLAB_PRIVATE_TOKEN",
+        "limit": 5
+      }
+    }
+  ]
+}

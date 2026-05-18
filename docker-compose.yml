@@ -1,0 +1,16 @@
+# 本地轻量运维仪表盘
+# 使用方式见 README.md
+
+services:
+  dashboard:
+    build: .
+    image: local-dashboard:latest
+    container_name: local-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9780:9780"
+    env_file:
+      - .env
+    # 可选：挂载自定义 registry，覆盖镜像内默认 /app/registry.json
+    # volumes:
+    #   - ./registry.json:/app/registry.json:ro
